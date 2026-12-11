@@ -30,7 +30,10 @@ header .grow { flex: 1; }
 .pill.super { background: #b3122b; border-color: #ffc040; }
 #hud { display: flex; justify-content: center; gap: 8px; padding: 2px 8px 0; flex-wrap: wrap; min-height: 34px; }
 #board { flex: 1; width: 100%; min-height: 0; display: block; touch-action: none; }
-#bar { display: flex; justify-content: center; gap: 10px; padding: 6px 10px 14px; }
+#bar { display: flex; justify-content: center; gap: 10px; padding: 6px 10px 6px; }
+#get { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 10px 12px; color: var(--muted); font-size: 13px; }
+#get img { width: 170px; height: auto; display: block; }
+.card .go { color: #ffd21f; font-weight: 600; }
 button { font-family: "Lilita One", system-ui, sans-serif; font-size: 18px; color: #fff; border: 3px solid #ffc040; border-radius: 14px; padding: 8px 18px;
   background: linear-gradient(#3e8ff0, #1d55c4); box-shadow: 0 4px 0 #0d2d70; cursor: pointer; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
 button:active { transform: translateY(3px); box-shadow: 0 1px 0 #0d2d70; }
@@ -83,7 +86,8 @@ button:disabled { filter: grayscale(0.8) brightness(0.7); }
   <div id="game" class="screen hide" style="top:56px">
     <div id="hud" class="lil"></div>
     <canvas id="board"></canvas>
-    <div id="bar"><button id="bLevels">Levels</button><button id="bRestart" class="orange">Restart</button><button id="bHint" class="green">Hint</button></div>
+    <div id="bar"><button id="bLevels">Levels</button><button id="bRestart" class="orange">Restart</button></div>
+    <div id="get"><a href="https://play.google.com/store/apps/details?id=com.pixelwin.huecrate"><img src="img/google_play_badge.png" width="646" height="250" alt="Get it on Google Play"></a><span>1,000 levels free in the app</span></div>
   </div>
 
   <div id="veil" class="hide"><div class="card" id="card"></div></div>
@@ -480,7 +484,7 @@ const NEWS = [
 ];
 
 // ------------------------------------------------------------------------ the game
-let lv = null, play = null, drag = null, hinting = false;
+let lv = null, play = null, drag = null;
 const fx = [];
 function startLevel(n) {
   stopAll();
@@ -824,7 +828,7 @@ cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); con
 cv.addEventListener("pointermove", e => { if (drag) { const c = toCell(e); move(c.fx, c.fy); } });
 cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 function down(fx_, fy_) {
-  if (!play || play.over || hinting) return;
+  if (!play || play.over) return;
   const g = grid(lv, play.s.pos), x = Math.floor(fx_), y = Math.floor(fy_);
   if (x < 0 || y < 0 || x >= lv.w || y >= lv.h) return;
   const i = g[x + y * lv.w];
@@ -905,6 +909,14 @@ function popup(html, actions) {
 }
 function closePopup() { $("veil").classList.add("hide"); }
 const storeLink = `<div class="store"><a href="${STORE}"><img src="img/google_play_badge.png" width="646" height="250" alt="Get it on Google Play"></a></div>`;
+// the end of the game (win, time up, bomb): the result for a moment, then Google Play
+const StoreDelay = 3;
+function toStore() {
+  let n = StoreDelay; const el = $("go");
+  const tick = () => { if (el) el.textContent = "Opening Google Play in " + n + "…"; if (n-- <= 0) { location.href = STORE; return; } toStore.t = setTimeout(tick, 1000); };
+  clearTimeout(toStore.t); tick();
+}
+function stay() { clearTimeout(toStore.t); }
 function won() {
   const stars = play.timeLeft >= lv.seconds * 0.5 ? 3 : play.timeLeft >= lv.seconds * 0.25 ? 2 : 1;
   if ((save.stars[lv.n] || 0) < stars) { save.stars[lv.n] = stars; keep(); }
@@ -913,30 +925,17 @@ function won() {
   popup(`<h2 class="lil">${last ? "You did it!" : "Level " + lv.n + " cleared!"}</h2>
     <div class="stars lil">${"★".repeat(stars)}<span class="off">${"★".repeat(3 - stars)}</span></div>
     <p>${play.moves} moves · ${Math.floor(used / 60)}:${String(used % 60).padStart(2, "0")}</p>
-    ${last ? `<p>Liked it? <b>1,000 levels</b>, boosters and daily rewards wait in the free app.</p>${storeLink}<div class="row">${SINGLE ? "" : `<button id="lv">Levels</button>`}<button class="orange" id="again">Play again</button></div>`
+    ${last ? `<p>Liked it? <b>1,000 levels</b>, boosters and daily rewards wait in the free app.</p><p class="go" id="go"></p>${storeLink}<div class="row">${SINGLE ? "" : `<button id="lv">Levels</button>`}<button class="orange" id="again">Play again</button></div>`
            : `<div class="row"><button id="lv">Levels</button><button class="green" id="next">Next</button></div>${lv.n % 5 === 0 ? `<p style="margin-top:14px">Like it? Get all 1,000 levels free:</p>${storeLink}` : ""}`}`,
-    { lv: showLevels, next: () => startLevel(lv.n + 1), again: () => startLevel(lv.n) });
+    { lv: () => { stay(); showLevels(); }, next: () => startLevel(lv.n + 1), again: () => { stay(); startLevel(lv.n); } });
+  if (last) toStore();
 }
 function lost(title, why) {
-  popup(`<h2 class="lil">${title}</h2><p>${why}</p><div class="row">${SINGLE ? "" : `<button id="lv">Levels</button>`}<button class="orange" id="again">Try again</button></div>${SINGLE ? storeLink : ""}`,
-    { lv: showLevels, again: () => startLevel(lv.n) });
+  popup(`<h2 class="lil">${title}</h2><p>${why}</p><p>Play 1,000 levels free in the app.</p><p class="go" id="go"></p>${storeLink}<div class="row">${SINGLE ? "" : `<button id="lv">Levels</button>`}<button class="orange" id="again">Try again</button></div>`,
+    { lv: () => { stay(); showLevels(); }, again: () => { stay(); startLevel(lv.n); } });
+  toStore();
 }
 
-// ------------------------------------------------------------------------ hint: the game's solver, in a worker so the page keeps moving
-const workerUrl = URL.createObjectURL(new Blob([$("core").textContent + `
-onmessage = e => postMessage(solve(e.data.lv, e.data.state, e.data.budget));`], { type: "text/javascript" }));
-$("bHint").onclick = () => {
-  if (!play || play.over || hinting) return;
-  hinting = true; $("bHint").disabled = true; toast("Thinking…", 8000);
-  const done = r => {
-    hinting = false; $("bHint").disabled = false;
-    if (!r.moves || !r.moves.length) return toast(r.ranOut ? "No hint found in time" : "No way out from here. Try Restart.");
-    play.hint = r.moves[0];
-    toast(r.moves[0].d >= 0 ? "Slide the marked block out through its gate" : "Slide the marked block to the faded place");
-  };
-  try { const w = new Worker(workerUrl); w.onmessage = e => { w.terminate(); done(e.data); }; w.onerror = () => { w.terminate(); done(solve(lv, play.s, 150000)); }; w.postMessage({ lv, state: play.s, budget: 300000 }); }
-  catch (e) { done(solve(lv, play.s, 150000)); }
-};
 
 // ------------------------------------------------------------------------ loop
 let last = performance.now();
