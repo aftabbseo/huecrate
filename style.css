@@ -76,3 +76,7 @@ th { background: var(--card); }
 
 footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 footer .legal { font-size: 12px; opacity: 0.8; }
+
+.play-btn { display: inline-block; font-family: "Lilita One", system-ui, sans-serif; font-size: 20px; color: #fff; text-decoration: none;
+  background: linear-gradient(#4fd86a, #1f9a3a); border: 3px solid #ffc040; border-radius: 14px; padding: 8px 22px; box-shadow: 0 4px 0 #0e5a1f; }
+.play-btn:hover { filter: brightness(1.08); }

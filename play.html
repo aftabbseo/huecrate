@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Play HueCrate in your browser – a free block jam puzzle level</title>
+<meta name="description" content="Play level 25 of HueCrate: Block Jam Puzzle free in your browser. Slide the colourful blocks out of the crate through gates of their colour.">
+<meta property="og:title" content="Play HueCrate in your browser">
+<meta property="og:description" content="Slide colourful blocks out of the crate through gates of their colour. Try level 25 in your browser; 1,000 levels in the free app.">
+<meta property="og:image" content="https://huecrate.pixelwinlabs.com/img/icon.png">
+<meta property="og:url" content="https://huecrate.pixelwinlabs.com/play.html">
+<meta name="theme-color" content="#1b1036">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<!-- Built by tools/website/build_play.js in the game's project: do not edit by hand. -->
+<style>
+@font-face { font-family: "Lilita One"; src: url("fonts/LilitaOne-Regular.ttf") format("truetype"); font-display: swap; }
+:root { --bg: #1b1036; --card: #26184a; --text: #f2eefc; --muted: #b9b0d6; --accent: #ffb02e; --good: #3ccf5a; --bad: #ff5a6a; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% 30%, #2e1c68 0%, #1b1036 60%, #120a26 100%); color: var(--text);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; touch-action: none; user-select: none; }
+.lil { font-family: "Lilita One", system-ui, sans-serif; font-weight: 400; letter-spacing: 0.3px; }
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }
+header { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; }
+header a.home { color: var(--accent); text-decoration: none; display: flex; align-items: center; gap: 8px; font-size: 18px; }
+header a.home img { border-radius: 7px; }
+header .grow { flex: 1; }
+.pill { background: rgba(10, 6, 30, 0.55); border: 2px solid rgba(255, 192, 64, 0.65); border-radius: 999px; padding: 3px 12px; font-size: 16px; white-space: nowrap; }
+.pill.hurry { color: #ff6b6b; border-color: #ff6b6b; }
+.pill.hard { background: #d9531e; border-color: #ffc040; }
+.pill.super { background: #b3122b; border-color: #ffc040; }
+#hud { display: flex; justify-content: center; gap: 8px; padding: 2px 8px 0; flex-wrap: wrap; min-height: 34px; }
+#board { flex: 1; width: 100%; min-height: 0; display: block; touch-action: none; }
+#bar { display: flex; justify-content: center; gap: 10px; padding: 6px 10px 14px; }
+button { font-family: "Lilita One", system-ui, sans-serif; font-size: 18px; color: #fff; border: 3px solid #ffc040; border-radius: 14px; padding: 8px 18px;
+  background: linear-gradient(#3e8ff0, #1d55c4); box-shadow: 0 4px 0 #0d2d70; cursor: pointer; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
+button:active { transform: translateY(3px); box-shadow: 0 1px 0 #0d2d70; }
+button.green { background: linear-gradient(#4fd86a, #1f9a3a); box-shadow: 0 4px 0 #0e5a1f; }
+button.orange { background: linear-gradient(#ffa53a, #e0620c); box-shadow: 0 4px 0 #7a3305; }
+button:disabled { filter: grayscale(0.8) brightness(0.7); }
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.hide { display: none !important; }
+#levels { overflow-y: auto; touch-action: pan-y; padding: 0 14px 24px; }
+#levels h1 { text-align: center; font-size: 30px; margin: 4px 0 0; }
+#levels h1 span { color: #ffd21f; }
+#levels p { text-align: center; color: var(--muted); margin: 4px 0 14px; }
+.grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.lvl { aspect-ratio: 1; border-radius: 16px; border: 3px solid #ffc040; background: linear-gradient(#3e8ff0, #1d55c4); color: #fff; font-size: 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; box-shadow: 0 4px 0 #0d2d70; }
+.lvl small { font-size: 12px; color: #ffd21f; letter-spacing: 1px; margin-top: 2px; }
+.lvl.now { background: linear-gradient(#ffc84a, #e8870c); box-shadow: 0 4px 0 #7a4405; }
+.lvl.locked { background: #3a2f62; border-color: #5a4f86; color: #8a80b0; box-shadow: 0 4px 0 #1d1540; }
+.store { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 20px 0 6px; color: var(--muted); text-align: center; }
+.store img { width: 190px; height: auto; }
+#veil { position: absolute; inset: 0; background: rgba(8, 4, 24, 0.72); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 5; }
+.card { width: 100%; max-width: 380px; background: linear-gradient(#2f68d8, #173a98); border: 4px solid #ffc040; border-radius: 22px; padding: 18px 18px 20px;
+  text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.5); animation: pop 0.3s cubic-bezier(.2,1.6,.4,1); }
+@keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.card h2 { margin: 0 0 6px; font-size: 30px; text-shadow: 0 2px 0 #0b2466; }
+.card p { margin: 6px 0; }
+.card .stars { font-size: 46px; letter-spacing: 4px; color: #ffd21f; text-shadow: 0 3px 0 #8a5a00; }
+.card .stars .off { color: rgba(255,255,255,0.25); text-shadow: none; }
+.card .row { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+.card .store img { width: 170px; }
+.card .art { width: 100%; height: 120px; display: block; margin: 4px 0; }
+#toast { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); background: rgba(10, 6, 30, 0.9); border: 2px solid #ffc040; border-radius: 14px;
+  padding: 8px 16px; max-width: 90%; text-align: center; opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 6; }
+#toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header><a class="home lil" href="index.html"><img src="img/favicon.png" width="28" height="28" alt="">HueCrate</a><span class="grow"></span>
+    <a href="https://play.google.com/store/apps/details?id=com.pixelwin.huecrate"><img src="img/google_play_badge.png" width="120" height="46" alt="Get it on Google Play" style="height:40px;width:auto;display:block"></a></header>
+
+  <div id="levels" class="screen" style="top:56px">
+    <h1 class="lil"><span>Hue</span>Crate</h1>
+    <p>Slide each block out through a gate of its colour. Clear the crate before the clock runs out.</p>
+    <div class="grid" id="grid"></div>
+    <div class="store"><span>level 25 here · 1,000 levels, boosters and daily rewards in the free app</span>
+      <a href="https://play.google.com/store/apps/details?id=com.pixelwin.huecrate"><img src="img/google_play_badge.png" width="646" height="250" alt="Get it on Google Play"></a></div>
+  </div>
+
+  <div id="game" class="screen hide" style="top:56px">
+    <div id="hud" class="lil"></div>
+    <canvas id="board"></canvas>
+    <div id="bar"><button id="bLevels">Levels</button><button id="bRestart" class="orange">Restart</button><button id="bHint" class="green">Hint</button></div>
+  </div>
+
+  <div id="veil" class="hide"><div class="card" id="card"></div></div>
+  <div id="toast"></div>
+</div>
+
+<script id="core">
+"use strict";
+const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], EMPTY = -1, WALL = -2;
+const KINDS = ["1x1", "2x1 bar", "1x2 bar", "2x2 square", "L", "T", "plus", "S", "corner"];
+
+// Shapes.All: every kind and every turn of it, a turn that looks the same as one listed being left out.
+const SHAPES = (function () {
+  const list = [];
+  function add(kind, turns, xy) {
+    const n = xy.length / 2, x = [], y = [];
+    for (let i = 0; i < n; i++) { x.push(xy[2 * i]); y.push(xy[2 * i + 1]); }
+    for (let r = 0; r < (turns ? 4 : 1); r++) {
+      const mx = Math.min(...x), my = Math.min(...y);
+      const keys = [];
+      for (let i = 0; i < n; i++) { x[i] -= mx; y[i] -= my; keys.push(y[i] * 10 + x[i]); }
+      keys.sort((a, b) => a - b);
+      const s = { kind, cx: keys.map(k => k % 10), cy: keys.map(k => Math.floor(k / 10)) };
+      s.w = Math.max(...s.cx) + 1; s.h = Math.max(...s.cy) + 1;
+      if (!list.some(o => o.kind === kind && o.cx.join() === s.cx.join() && o.cy.join() === s.cy.join())) list.push(s);
+      for (let i = 0; i < n; i++) { const t = x[i]; x[i] = -y[i]; y[i] = t; }
+    }
+  }
+  add(0, false, [0, 0]);
+  add(1, false, [0, 0, 1, 0]);
+  add(2, false, [0, 0, 0, 1]);
+  add(3, false, [0, 0, 1, 0, 0, 1, 1, 1]);
+  add(4, true, [0, 0, 0, 1, 0, 2, 1, 2]);
+  add(4, true, [1, 0, 1, 1, 1, 2, 0, 2]);
+  add(5, true, [0, 0, 1, 0, 2, 0, 1, 1]);
+  add(6, false, [1, 0, 0, 1, 1, 1, 2, 1, 1, 2]);
+  add(7, true, [0, 0, 0, 1, 1, 1, 1, 2]);
+  add(7, true, [1, 0, 1, 1, 0, 1, 0, 2]);
+  add(8, true, [0, 0, 0, 1, 1, 1]);
+  return list;
+})();
+
+// a block's width and height, remembered per cell list (a turned block gets new lists)
+const sizeOf = new WeakMap();
+const bW = b => { let v = sizeOf.get(b.cx); if (v === undefined) { v = Math.max(...b.cx) + 1; sizeOf.set(b.cx, v); } return v; };
+const bH = b => { let v = sizeOf.get(b.cy); if (v === undefined) { v = Math.max(...b.cy) + 1; sizeOf.set(b.cy, v); } return v; };
+const wallsOf = lv => lv.walls || [], holesOf = lv => lv.holes || [];
+function lineOf(lv, dr) { const at = dr.at || 0; return dr.side === 0 ? at : dr.side === 2 ? lv.h - at : dr.side === 3 ? at : lv.w - at; }
+function edgeOf(lv, d) { return d === 0 || d === 3 ? 0 : d === 2 ? lv.h : lv.w; }
+// step: moves made (the colour gates turn and the bombs count down with it); shown: a hidden block's colour has shown
+// block generators (chutes): a queued block is at WAITING until it slides in; -1 is a block that has left
+const WAITING = -2;
+const chutesOf = lv => lv.chutes || [];
+// elevators: a platform of w x h cells with layers of blocks under it; `queue` holds the blocks of all layers, `sizes` how many each has
+const liftsOf = lv => lv.lifts || [];
+function layersOf(l) { const out = []; let at = 0; for (const n of l.sizes) { out.push(l.queue.slice(at, at + n)); at += n; } return out; }
+function nextLayer(l, s) { for (const q of layersOf(l)) if (q.length && s.pos[q[0]] === WAITING) return q; return []; }
+function layersLeft(l, s) { return layersOf(l).filter(q => q.length && s.pos[q[0]] === WAITING).length; }
+function onLift(lv, l, p) { const x = p % lv.w, y = Math.floor(p / lv.w); return x >= l.x && y >= l.y && x < l.x + l.w && y < l.y + l.h; }
+function startState(lv) { const n = lv.blocks.length, pos = lv.start.slice(); for (const c of chutesOf(lv).concat(liftsOf(lv))) for (const b of c.queue) pos[b] = WAITING; return { pos, bare: new Array(n).fill(false), shown: new Array(n).fill(false), step: 0 }; }
+function nextIn(c, s) { for (const b of c.queue) if (s.pos[b] === WAITING) return b; return -1; }
+// after a move: every chute whose next block finds its cells empty lets it in (Rules.Feed)
+function feed(lv, s) {
+  feedChutes(lv, s);
+  for (const l of liftsOf(lv)) {
+    const next = nextLayer(l, s);
+    if (!next.length || grid(lv, s.pos).some((v, k) => v >= 0 && onLift(lv, l, k))) continue;
+    for (const b of next) s.pos[b] = lv.start[b];
+  }
+}
+function feedChutes(lv, s) { for (const c of chutesOf(lv)) { const b = nextIn(c, s); if (b >= 0 && fits(lv, grid(lv, s.pos), b, lv.start[b] % lv.w, Math.floor(lv.start[b] / lv.w))) s.pos[b] = lv.start[b]; } }
+// block i stands where a chute's next block comes in: when it leaves matters (Rules.Plugs)
+function plugs(lv, s, i) {
+  const cells = (b, p) => lv.blocks[b].cx.map((c, k) => p + c + lv.blocks[b].cy[k] * lv.w);
+  for (const c of chutesOf(lv)) { const b = nextIn(c, s); if (b < 0) continue; const e = cells(b, lv.start[b]); if (cells(i, s.pos[i]).some(k => e.includes(k))) return true; }
+  for (const l of liftsOf(lv)) if (layersLeft(l, s) > 0 && cells(i, s.pos[i]).some(k => onLift(lv, l, k))) return true;
+  return false;
+}
+// where block b stands when chute c lets it in: flush with the chute's edge, in the middle of its stretch (Rules.Entry)
+function entryOf(lv, c, b) {
+  const d = lv.blocks[b], flat = c.side % 2 === 0, at = c.at || 0, along = c.pos + Math.trunc((c.len - (flat ? bW(d) : bH(d))) / 2);
+  return { x: flat ? along : c.side === 3 ? at : lv.w - at - bW(d), y: !flat ? along : c.side === 0 ? at : lv.h - at - bH(d) };
+}
+function copyState(s) { return { pos: s.pos.slice(), bare: s.bare.slice(), shown: s.shown.slice(), step: s.step }; }
+function gone(s) { return s.pos.filter(p => p === -1).length; }
+function shaved(s) { return s.bare.filter(b => b).length; }
+// a wooden block (colour -1) can be dragged but leaves through no door; the level is cleared when every coloured block has gone
+const isWood = b => b.color < 0;
+function cleared(lv, s) { for (let i = 0; i < lv.blocks.length; i++) if (s.pos[i] !== -1 && !isWood(lv.blocks[i])) return false; return true; }
+function colorNow(lv, s, i) { const b = lv.blocks[i]; return b.layer >= 0 && !s.bare[i] ? b.layer : b.color; }
+function hasLayer(lv, s, i) { return lv.blocks[i].layer >= 0 && !s.bare[i]; }
+function frozenLeft(lv, s, i) { const f = lv.blocks[i].frozen || 0; return f ? Math.max(0, f - gone(s) - shaved(s)) : 0; }
+
+// ---- the mechanics of 2026-11-28 (Rules.cs): bombs, key and lock, hidden blocks, frozen gates, colour gates
+// a bomb: moves left after `used` moves (Infinity without one); the level is lost when one still in the crate reaches 0
+function bombLeft(lv, i, used) { const b = lv.blocks[i].bomb || 0; return b > 0 ? b - used : Infinity; }
+function exploded(lv, s, used) { for (let i = 0; i < lv.blocks.length; i++) if (s.pos[i] >= 0 && bombLeft(lv, i, used) <= 0) return true; return false; }
+function hasBombs(lv, s) { for (let i = 0; i < lv.blocks.length; i++) if (s.pos[i] >= 0 && lv.blocks[i].bomb > 0) return true; return false; }
+// a locked block cannot move while a block carrying its key is in the crate
+function locked(lv, s, i) { const k = lv.blocks[i].locked || 0; if (!k) return false; for (let j = 0; j < lv.blocks.length; j++) if (j !== i && lv.blocks[j].key === k && s.pos[j] !== -1) return true; return false; }
+// ropes: each scissors block gone from the crate has cut one rope off every tied block
+function ropesLeft(lv, s, i) { let r = lv.blocks[i].ropes || 0; for (let j = 0; j < lv.blocks.length && r > 0; j++) if (j !== i && lv.blocks[j].scissors && s.pos[j] === -1) r--; return r; }
+function stuck(lv, s, i) { return frozenLeft(lv, s, i) > 0 || locked(lv, s, i) || ropesLeft(lv, s, i) > 0; }
+// a hidden block leaves nowhere until a cell next to it that held another block before a move is empty after it
+function isHidden(lv, s, i) { return !!lv.blocks[i].hidden && !s.shown[i]; }
+// a curtain opens and closes with every move (1: open at the start, 2: closed); closed, the block leaves nowhere
+function curtainShut(lv, s, i) { const c = lv.blocks[i].curtain || 0; return c > 0 && (s.step + c - 1) % 2 === 1; }
+function hasHidden(lv) { return lv.blocks.some(b => b.hidden); }
+function reveal(lv, before, after) {
+  let g = null;
+  for (let i = 0; i < lv.blocks.length; i++) {
+    if (!isHidden(lv, after, i) || after.pos[i] < 0) continue;
+    if (!g) g = grid(lv, after.pos);
+    const b = lv.blocks[i], x = after.pos[i] % lv.w, y = (after.pos[i] / lv.w) | 0;
+    for (let c = 0; c < b.cx.length && !after.shown[i]; c++)
+      for (let d = 0; d < 4; d++) {
+        const nx = x + b.cx[c] + DX[d], ny = y + b.cy[c] + DY[d];
+        if (nx < 0 || ny < 0 || nx >= lv.w || ny >= lv.h) continue;
+        const k = nx + ny * lv.w;
+        if (g[k] === EMPTY && before[k] >= 0 && before[k] !== i) { after.shown[i] = true; break; }
+      }
+  }
+}
+// a colour gate takes its colours in turn, one step after every move; a frozen gate is shut until so many blocks have left
+function cycles(d) { return !!d.cycle && d.cycle.length > 1; }
+function doorColor(lv, s, k) { const d = lv.doors[k]; return cycles(d) && s ? d.cycle[s.step % d.cycle.length] : d.color; }
+// resizing gate (small) and jumping gate (jump: side, pos, at): after every other move they are doorAt(d, 1)
+function jumps(d) { return !!d.jump && d.jump.length > 1; }
+function shifts(d) { return d.small > 0 || jumps(d); }
+function doorAt(d, step) {
+  if (!shifts(d) || step % 2 === 0) return d;
+  const l = d.small > 0 ? Math.min(d.small, d.len) : d.len, j = jumps(d);
+  return { side: j ? d.jump[0] : d.side, pos: (j ? d.jump[1] : d.pos) + Math.floor((d.len - l) / 2), len: l, at: j ? d.jump[2] || 0 : d.at, color: d.color, frozen: d.frozen, cycle: d.cycle, star: d.star };
+}
+function doorNow(lv, s, k) { return s ? doorAt(lv.doors[k], s.step) : lv.doors[k]; }
+function turns(d) { return cycles(d) || shifts(d); }
+function period(lv) { let p = lv.blocks.some(b => b.curtain > 0) || lv.doors.some(shifts) ? 2 : 1; for (const d of lv.doors) if (cycles(d)) { let a = p, b = d.cycle.length; while (b) { const t = a % b; a = b; b = t; } p = p / a * d.cycle.length; } return p; }
+function gateLeft(lv, s, k) { return Math.max(0, (lv.doors[k].frozen || 0) - gone(s)); }
+
+// a block held to one axis (axis 1: left-right, 2: up-down) moves and leaves only that way (Rules.MayGo)
+function mayGo(lv, i, d) { const a = lv.blocks[i].axis || 0; return a === 0 || (a === 1 ? d === 1 || d === 3 : d === 0 || d === 2); }
+function grid(lv, pos) {
+  const g = new Int16Array(lv.w * lv.h).fill(EMPTY);
+  for (const k of wallsOf(lv)) g[k] = WALL;
+  for (const k of holesOf(lv)) g[k] = WALL;
+  const blocks = lv.blocks;
+  for (let i = 0; i < blocks.length; i++) {
+    if (pos[i] < 0) continue;
+    const b = blocks[i], x = pos[i] % lv.w, y = (pos[i] / lv.w) | 0;
+    for (let c = 0; c < b.cx.length; c++) g[x + b.cx[c] + (y + b.cy[c]) * lv.w] = i;
+  }
+  return g;
+}
+function fits(lv, g, i, x, y) {
+  const b = lv.blocks[i];
+  for (let c = 0; c < b.cx.length; c++) {
+    const cx = x + b.cx[c], cy = y + b.cy[c];
+    if (cx < 0 || cy < 0 || cx >= lv.w || cy >= lv.h) return false;
+    const v = g[cx + cy * lv.w];
+    if (v !== EMPTY && v !== i) return false;
+  }
+  return true;
+}
+function doorFor(lv, i, x, y, d, color, s) {
+  const b = lv.blocks[i], across = d === 0 || d === 2;
+  const lo = across ? x : y, hi = lo + (across ? bW(b) : bH(b)) - 1;
+  let best = -1, bestGap = Infinity;
+  lv.doors.forEach((dr0, k) => {
+    const dr = s ? doorAt(dr0, s.step) : dr0;
+    if (dr.side !== d || (!b.rainbow && (s ? doorColor(lv, s, k) : dr.color) !== color) || lo < dr.pos || hi > dr.pos + dr.len - 1) return;
+    if (s && gateLeft(lv, s, k) > 0) return;      // a frozen gate is shut
+    if (dr.star && !b.star) return;               // a star gate lets only starred blocks through
+    const line = lineOf(lv, dr);
+    const gap = d === 0 ? y - line : d === 2 ? line - (y + bH(b)) : d === 3 ? x - line : line - (x + bW(b));
+    if (gap < 0 || gap >= bestGap) return;
+    best = k; bestGap = gap;
+  });
+  return best;
+}
+function wayClear(lv, g, i, x, y, d, line) {
+  if (line === undefined || line < 0) line = edgeOf(lv, d);
+  const b = lv.blocks[i];
+  for (let c = 0; c < b.cx.length; c++) {
+    let cx = x + b.cx[c] + DX[d], cy = y + b.cy[c] + DY[d];
+    while (cx >= 0 && cy >= 0 && cx < lv.w && cy < lv.h && (d === 0 ? cy >= line : d === 2 ? cy < line : d === 3 ? cx >= line : cx < line)) {
+      const v = g[cx + cy * lv.w];
+      if (v !== EMPTY && v !== i) return false;
+      cx += DX[d]; cy += DY[d];
+    }
+  }
+  return true;
+}
+function exitDoor(lv, s, g, i, x, y, d) {
+  if (isWood(lv.blocks[i]) || !mayGo(lv, i, d) || isHidden(lv, s, i) || curtainShut(lv, s, i)) return -1;
+  const k = doorFor(lv, i, x, y, d, colorNow(lv, s, i), s);
+  return k >= 0 && wayClear(lv, g, i, x, y, d, lineOf(lv, doorNow(lv, s, k))) ? k : -1;
+}
+function flush(lv, i, x, y, d, line) {
+  if (line === undefined || line < 0) line = edgeOf(lv, d);
+  const b = lv.blocks[i];
+  if (d === 0) y = line; else if (d === 2) y = line - bH(b); else if (d === 3) x = line; else x = line - bW(b);
+  return x + y * lv.w;
+}
+// marks of cells already reached: one buffer, a new number each call instead of clearing it (the solver calls this a lot)
+let seenBuf = new Int32Array(0), seenMark = 0;
+function reach(lv, g, i, p) {
+  const n = lv.w * lv.h;
+  if (seenBuf.length < n) seenBuf = new Int32Array(n);
+  if (++seenMark > 2e9) { seenBuf.fill(0); seenMark = 1; }
+  const mark = seenMark, seen = seenBuf, list = [p], w = lv.w, h = lv.h;
+  seen[p] = mark;
+  for (let q = 0; q < list.length; q++) {
+    const x = list[q] % w, y = (list[q] / w) | 0;
+    for (let d = 0; d < 4; d++) {
+      if (!mayGo(lv, i, d)) continue;
+      const nx = x + DX[d], ny = y + DY[d];
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const np = nx + ny * w;
+      if (seen[np] === mark || !fits(lv, g, i, nx, ny)) continue;
+      seen[np] = mark; list.push(np);
+    }
+  }
+  return list;
+}
+function pathTo(lv, g, i, from, to) {
+  const prev = new Map([[from, -1]]), queue = [from];
+  for (let q = 0; q < queue.length && !prev.has(to); q++) {
+    const x = queue[q] % lv.w, y = Math.floor(queue[q] / lv.w);
+    for (let d = 0; d < 4; d++) {
+      if (!mayGo(lv, i, d)) continue;
+      const nx = x + DX[d], ny = y + DY[d];
+      if (nx < 0 || ny < 0 || nx >= lv.w || ny >= lv.h) continue;
+      const np = nx + ny * lv.w;
+      if (prev.has(np) || !fits(lv, g, i, nx, ny)) continue;
+      prev.set(np, queue[q]); queue.push(np);
+    }
+  }
+  if (!prev.has(to)) return null;
+  const path = [];
+  for (let p = to; p !== from; p = prev.get(p)) path.push(p);
+  return path.reverse();
+}
+// Game.Exit: "none", "shaved" or "left"; changes s.
+function doExit(lv, s, b, x, y, d) {
+  const pos = s.pos.slice(); pos[b] = x + y * lv.w;
+  const g = grid(lv, pos);
+  const k = stuck(lv, s, b) ? -1 : exitDoor(lv, s, g, b, x, y, d);
+  if (k < 0) return "none";
+  const g0 = grid(lv, s.pos);
+  const line = lineOf(lv, doorNow(lv, s, k));   // before the move counts: the gate may shift with it
+  s.step++;
+  if (hasLayer(lv, s, b)) { s.pos[b] = flush(lv, b, x, y, d, line); s.bare[b] = true; reveal(lv, g0, s); feed(lv, s); return "shaved"; }
+  s.pos[b] = -1;
+  reveal(lv, g0, s); feed(lv, s);
+  return "left";
+}
+// Game.Drop: a drag that ended with block b at p
+function doDrop(lv, s, b, p) { const g0 = grid(lv, s.pos); s.pos[b] = p; s.step++; reveal(lv, g0, s); feed(lv, s); }
+// one character a block: where it stands, whether its layer is gone and whether it has shown; and the colour gates' step
+const keyCodes = [];
+function keyOf(s, per) { const n = s.pos.length; keyCodes.length = n + 1; for (let i = 0; i < n; i++) keyCodes[i] = s.pos[i] + 2 + (s.bare[i] ? 1024 : 0) + (s.shown[i] ? 2048 : 0); keyCodes[n] = 4096 + (per > 1 ? s.step % per : 0); return String.fromCharCode.apply(null, keyCodes); }
+// a bomb with at most TIGHT moves left after the next one: every way out is tried as a move of its own (Solver.cs)
+const TIGHT = 3;
+function tightBombs(lv, s, used) { for (let i = 0; i < lv.blocks.length; i++) if (s.pos[i] >= 0 && lv.blocks[i].bomb > 0 && bombLeft(lv, i, used + 1) <= TIGHT) return true; return false; }
+
+// Solver.Solve: fewest drags (breadth first); a block that can leave for good is sent out at once. With bombs: a bomb
+// that can leave goes first, another block only while no bomb is tight. Through a colour gate a block is never sent at
+// once (when it goes matters). `used`: moves already counted against the bombs (the state's step by default).
+function solve(lv, from, budget, used) {
+  if (used === undefined) used = from.step || 0;
+  const n = lv.blocks.length, per = period(lv), cyc = per > 1, hid = hasHidden(lv), chutes = chutesOf(lv).length + liftsOf(lv).length > 0;
+  // breadth first: states are taken in the order of their number of moves (depth), so when the budget runs out at
+  // depth D no way out in fewer than D moves exists — a lower bound
+  const states = [copyState(from)], parent = [-1], how = [null], depth = [0], seen = new Set([keyOf(from, per)]);
+  if (exploded(lv, from, used) && !cleared(lv, from)) return { moves: null, explored: 1, ranOut: false };
+  function push(t, q, m, g0) {
+    const dt = depth[q] + 1;
+    t.step++;
+    if (hid) reveal(lv, g0, t);
+    if (chutes) feed(lv, t);
+    if (exploded(lv, t, used + dt) && !cleared(lv, t)) return;      // a bomb went off on the way
+    const k = keyOf(t, per); if (seen.has(k)) return;
+    seen.add(k); states.push(t); parent.push(q); how.push(m); depth.push(dt);
+  }
+  for (let q = 0; q < states.length; q++) {
+    const s = states[q];
+    if (cleared(lv, s)) {
+      const path = [];
+      for (let k = q; parent[k] >= 0; k = parent[k]) path.push(how[k]);
+      return { moves: path.reverse(), explored: states.length };
+    }
+    if (states.length > budget) return { moves: null, explored: states.length, ranOut: true, atLeast: depth[q] };
+    const g = grid(lv, s.pos), rch = new Array(n).fill(null);
+    const bombs = hasBombs(lv, s), tight = bombs && tightBombs(lv, s, used + depth[q]);
+    let sent = false;
+    for (let i = 0; i < n; i++) if (s.pos[i] >= 0 && !stuck(lv, s, i)) rch[i] = reach(lv, g, i, s.pos[i]);
+    for (let pass = 0; pass < 2 && !sent; pass++)
+      for (let i = 0; i < n && !sent; i++) {
+        if (!rch[i] || hasLayer(lv, s, i)) continue;
+        if (bombs && (lv.blocks[i].bomb > 0) !== (pass === 0)) continue;
+        if (!bombs && pass === 1) continue;
+        if (pass === 1 && tight) continue;
+        if (chutes && plugs(lv, s, i)) continue;
+        for (const p of rch[i]) {
+          for (let d = 0; d < 4 && !sent; d++) {
+            const door = exitDoor(lv, s, g, i, p % lv.w, Math.floor(p / lv.w), d);
+            if (door < 0 || turns(lv.doors[door]) || lv.blocks[i].curtain > 0) continue;
+            const t = copyState(s); t.pos[i] = -1;
+            push(t, q, { b: i, p, d }, g); sent = true;
+          }
+          if (sent) break;
+        }
+      }
+    if (sent) continue;
+    for (let i = 0; i < n; i++) {
+      if (!rch[i]) continue;
+      const layered = hasLayer(lv, s, i), plug = chutes && plugs(lv, s, i);
+      for (let k = 0; k < rch[i].length; k++) {
+        const p = rch[i][k];
+        if (k > 0) { const t = copyState(s); t.pos[i] = p; push(t, q, { b: i, p, d: -1 }, g); }
+        if (!layered && !tight && !cyc && !plug) continue;
+        for (let d = 0; d < 4; d++) {
+          const door = exitDoor(lv, s, g, i, p % lv.w, Math.floor(p / lv.w), d);
+          if (door < 0) continue;
+          if (!layered && !tight && !plug && !turns(lv.doors[door]) && !lv.blocks[i].curtain) continue;
+          const t = copyState(s);
+          if (layered) { t.pos[i] = flush(lv, i, p % lv.w, Math.floor(p / lv.w), d, lineOf(lv, doorNow(lv, s, door))); t.bare[i] = true; }
+          else t.pos[i] = -1;
+          push(t, q, { b: i, p, d }, g);
+          if (!layered) break;
+        }
+      }
+    }
+  }
+  return { moves: null, explored: states.length, ranOut: false };
+}
+// The game's time limit for a level of this many drags (Generator.cs).
+// the game's Hard / Super Hard badge (Core/LevelInfo.cs, Difficulty): drags of the shortest way out that send nothing out and shave nothing
+function setUpMoves(lv) { return lv.target - lv.blocks.reduce((n, b) => n + (isWood(b) ? 0 : 1) + (b.layer >= 0 ? 1 : 0), 0); }
+function hardName(lv) { const k = setUpMoves(lv); return k >= 35 ? "Super Hard" : k >= 18 ? "Hard" : ""; }
+function secondsFor(target) { return Math.max(60, 5 * Math.floor((20 + target * 6 + 2) / 5)); }   // the game's Generator.Seconds (2026-12-05)
+</script>
+<script>
+"use strict";
+const LEVELS = [{"n":25,"w":7,"h":9,"target":21,"seconds":145,"walls":[26],"holes":[0,1,5,6,7,8,12,13,49,50,54,55,56,57,61,62],"start":[3,24,45,29,44,14,42,51,39,2,23,19,9],"doors":[{"side":1,"pos":2,"len":1,"color":0},{"side":3,"pos":2,"len":2,"color":1},{"side":2,"pos":2,"len":2,"color":2},{"side":3,"pos":4,"len":2,"color":3},{"side":2,"pos":1,"len":1,"color":4,"at":2}],"blocks":[{"kind":8,"color":3,"layer":-1,"frozen":0,"cx":[1,0,1],"cy":[0,1,1]},{"kind":4,"color":3,"layer":-1,"frozen":0,"cx":[0,0,1,2],"cy":[0,1,1,1]},{"kind":7,"color":2,"layer":-1,"frozen":0,"cx":[0,0,1,1],"cy":[0,1,1,2]},{"kind":4,"color":1,"layer":-1,"frozen":0,"cx":[0,0,1,2],"cy":[0,1,1,1]},{"kind":0,"color":2,"layer":-1,"frozen":0,"cx":[0],"cy":[0]},{"kind":3,"color":3,"layer":-1,"frozen":0,"cx":[0,1,0,1],"cy":[0,0,1,1]},{"kind":1,"color":0,"layer":-1,"frozen":0,"cx":[0,1],"cy":[0,0]},{"kind":0,"color":0,"layer":-1,"frozen":0,"cx":[0],"cy":[0]},{"kind":4,"color":3,"layer":-1,"frozen":0,"cx":[0,1,2,0],"cy":[0,0,0,1]},{"kind":0,"color":4,"layer":-1,"frozen":0,"bomb":42,"cx":[0],"cy":[0]},{"kind":2,"color":1,"layer":-1,"frozen":0,"cx":[0,0],"cy":[0,1]},{"kind":1,"color":1,"layer":-1,"frozen":0,"cx":[0,1],"cy":[0,0]},{"kind":4,"color":1,"layer":-1,"frozen":0,"cx":[0,0,1,2],"cy":[0,1,1,1]}]}], SINGLE = LEVELS.length === 1;
+const PAINT = ["#F21A33", "#0A52F5", "#F7C405", "#0DCC33", "#9B10FF", "#FF7800", "#13C2DD", "#FE00B3"], TIMBER = "#A86F3A";
+const HIDDEN = "#949AA8", KEYGOLD = ["#FFC229", "#C7CCDB", "#DB7542"], ICE = "#BFE0F7", CONCRETE = "#7d8494";
+const FRAME = "#22195a", FLOOR = "#2b4a9e";
+function shade(hex, k) {   // k > 0 lighter (towards white), k < 0 darker
+  let r, g, b;
+  if (hex[0] === "#") { const n = parseInt(hex.slice(1), 16); r = n >> 16; g = (n >> 8) & 255; b = n & 255; }
+  else [r, g, b] = hex.match(/[\d.]+/g).map(Number);
+  if (k >= 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; }
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
+const $ = id => document.getElementById(id);
+const STORE = "https://play.google.com/store/apps/details?id=com.pixelwin.huecrate";
+
+// ------------------------------------------------------------------------ progress (this browser only)
+const save = (() => { try { return JSON.parse(localStorage.getItem("huecrate-web") || "{}"); } catch (e) { return {}; } })();
+save.stars = save.stars || {}; save.seen = save.seen || {};
+const keep = () => { try { localStorage.setItem("huecrate-web", JSON.stringify(save)); } catch (e) { } };
+const reached = () => { let n = 1; while (save.stars[n] && n < LEVELS.length) n++; return n; };
+const levelOf = n => LEVELS.find(L => L.n === n) || LEVELS[0];
+
+function toast(t, ms) { const el = $("toast"); el.innerHTML = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), ms || 2200); }
+
+// ------------------------------------------------------------------------ level select
+function showLevels() {
+  stopAll(); $("veil").classList.add("hide"); $("game").classList.add("hide"); $("levels").classList.remove("hide");
+  const g = $("grid"); g.innerHTML = ""; const now = reached();
+  LEVELS.forEach((L, k) => {
+    const n = k + 1, b = document.createElement("button"), st = save.stars[n] || 0;
+    b.className = "lvl" + (n === now ? " now" : n > now ? " locked" : "");
+    b.innerHTML = n > now ? "🔒" : n + (st ? `<small>${"★".repeat(st)}</small>` : "");
+    b.onclick = () => n > now ? toast("Finish level " + (n - 1) + " first") : startLevel(n);
+    g.appendChild(b);
+  });
+}
+$("bLevels").onclick = showLevels;
+$("bRestart").onclick = () => startLevel(lv.n);
+
+// ------------------------------------------------------------------------ new kinds of block, shown once
+const NEWS = [
+  [L => L.blocks.some(b => b.layer >= 0), "layer", "<b>Two-colour block</b><br>At a gate of its outer colour the outer layer comes off. Then it leaves through a gate of its inner colour."],
+  [L => (L.walls || []).length > 0, "stone", "<b>Stone</b><br>Stone blocks never move. Find a way round them."],
+  [L => L.blocks.some(b => b.frozen > 0), "frozen", "<b>Frozen block</b><br>It thaws when as many blocks as its number have left the crate (a layer coming off counts too)."],
+  [L => L.blocks.some(b => b.axis > 0), "axis", "<b>One-way block</b><br>The arrows show the only way it can slide."],
+  [L => L.blocks.some(b => b.bomb > 0), "bomb", "<b>Bomb block</b><br>Send it out before its counter of moves runs out!"],
+  [L => L.blocks.some(b => b.locked > 0), "lock", "<b>Key & lock</b><br>The padlocked block opens when the block with the key has left."],
+  [L => L.blocks.some(b => b.hidden), "hidden", "<b>Hidden block</b><br>Its colour shows when a block next to it moves away."],
+  [L => L.doors.some(d => d.frozen > 0), "gate", "<b>Frozen gate</b><br>The gate opens when as many blocks as its number have left."],
+  [L => L.doors.some(d => d.cycle && d.cycle.length > 1), "cycle", "<b>Colour gate</b><br>It turns to its next colour after every move."],
+];
+
+// ------------------------------------------------------------------------ the game
+let lv = null, play = null, drag = null, hinting = false;
+const fx = [];
+function startLevel(n) {
+  stopAll();
+  lv = JSON.parse(JSON.stringify(levelOf(n)));
+  lv.walls = lv.walls || []; lv.holes = lv.holes || []; lv.chutes = lv.chutes || []; lv.lifts = lv.lifts || [];
+  const s = startState(lv);
+  play = { s, moves: 0, show: [], target: [], in: [], leaving: [], timeLeft: lv.seconds, started: false, over: null, hint: null, tick: -1 };
+  syncShow(true);
+  $("levels").classList.add("hide"); $("veil").classList.add("hide"); $("game").classList.remove("hide");
+  layout();
+  const news = NEWS.filter(([f, key]) => f(lv) && !save.seen[key]);
+  if (news.length) { news.forEach(([, key]) => save.seen[key] = 1); keep(); popup(`<h2 class="lil">New!</h2>${news.map(x => `<p>${x[2]}</p>`).join("")}<div class="row"><button class="green" id="ok">Got it!</button></div>`, { ok: closePopup }); }
+  else if (n === 1) toast("Drag a block into the gate of its colour", 3200);
+}
+function stopAll() { drag = null; fx.length = 0; }
+function syncShow(snap) {
+  lv.blocks.forEach((b, i) => {
+    const p = play.s.pos[i]; if (p < 0) { play.in[i] = p === -1; return; }
+    play.target[i] = { x: p % lv.w, y: Math.floor(p / lv.w) };
+    if (!play.in[i]) {
+      const ch = lv.chutes.findIndex(c => c.queue.includes(i));
+      if (ch >= 0) { const d = lv.chutes[ch].side; play.show[i] = { x: play.target[i].x + DX[d] * 1.2, y: play.target[i].y + DY[d] * 1.2 }; }
+      else play.show[i] = { ...play.target[i] };
+      play.in[i] = true;
+    }
+    if (snap || !play.show[i]) play.show[i] = { ...play.target[i] };
+  });
+}
+
+// ------------------------------------------------------------------------ canvas
+const cv = $("board"), ctx = cv.getContext("2d");
+let S = 40, OX = 0, OY = 0, DPR = 1;
+function layout() {
+  if (!lv) return;
+  const r = cv.getBoundingClientRect(); DPR = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width * DPR); cv.height = Math.round(r.height * DPR);
+  const ex = (lv.chutes.some(c => c.side % 2) ? 1.3 : 0) * 2, ey = (lv.chutes.some(c => c.side % 2 === 0) ? 1.3 : 0) * 2;
+  S = Math.floor(Math.min(r.width / (lv.w + 1.6 + ex), r.height / (lv.h + 1.8 + ey), 76));
+  OX = Math.round((r.width - lv.w * S) / 2); OY = Math.round((r.height - lv.h * S) / 2);
+}
+window.addEventListener("resize", layout);
+const toCell = e => { const r = cv.getBoundingClientRect(); return { fx: (e.clientX - r.left - OX) / S, fy: (e.clientY - r.top - OY) / S }; };
+const inCrate = (x, y) => x >= 0 && y >= 0 && x < lv.w && y < lv.h && !lv.holes.includes(x + y * lv.w);
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function star(cx, cy, r, color) {
+  ctx.beginPath();
+  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rad = k % 2 === 0 ? r : r * 0.5; const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad; k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
+  ctx.closePath(); ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineJoin = "round"; ctx.lineWidth = r * 0.28; ctx.fill(); ctx.stroke();
+}
+const mode = "play", sel = null, view = null;    // the editor's drawing code asks these
+// the crate: a dark frame round the cells, light blue plastic tiles with grooves, charcoal stone
+function drawCrate() {
+  const w = lv.w, h = lv.h, T = S * 0.62;
+  ctx.fillStyle = "rgba(0,0,0,0.35)"; rr(OX - T + 4, OY - T + 8, w * S + 2 * T, h * S + 2 * T, S * 0.45); ctx.fill();
+  const g = ctx.createLinearGradient(0, OY - T, 0, OY + h * S + T); g.addColorStop(0, "#3a2c8a"); g.addColorStop(1, FRAME);
+  ctx.fillStyle = g; rr(OX - T, OY - T, w * S + 2 * T, h * S + 2 * T, S * 0.45); ctx.fill();
+  ctx.strokeStyle = "#ffc040"; ctx.lineWidth = Math.max(2, S * 0.06); rr(OX - T + 2, OY - T + 2, w * S + 2 * T - 4, h * S + 2 * T - 4, S * 0.42); ctx.stroke();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = x + y * w, px = OX + x * S, py = OY + y * S;
+    if (lv.holes.includes(k)) { ctx.fillStyle = FRAME; ctx.fillRect(px - 0.5, py - 0.5, S + 1, S + 1); continue; }
+    ctx.fillStyle = shade(FLOOR, -0.25); ctx.fillRect(px, py, S, S);
+    const t = ctx.createLinearGradient(0, py, 0, py + S); t.addColorStop(0, shade(FLOOR, 0.16)); t.addColorStop(1, FLOOR);
+    ctx.fillStyle = t; rr(px + S * 0.05, py + S * 0.05, S * 0.9, S * 0.9, S * 0.12); ctx.fill();
+  }
+  ctx.lineCap = "round";
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!inCrate(x, y)) continue;
+    const px = OX + x * S, py = OY + y * S;
+    for (const [dx, dy, x0, y0, x1, y1] of [[0, -1, px, py, px + S, py], [1, 0, px + S, py, px + S, py + S], [0, 1, px, py + S, px + S, py + S], [-1, 0, px, py, px, py + S]]) {
+      if (inCrate(x + dx, y + dy)) continue;
+      ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = S * 0.1; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    }
+  }
+  for (const k of lv.walls) {
+    const px = OX + (k % w) * S, py = OY + Math.floor(k / w) * S;
+    ctx.fillStyle = shade(CONCRETE, -0.4); rr(px + 3, py + 5, S - 6, S - 6, S * 0.14); ctx.fill();
+    ctx.fillStyle = CONCRETE; rr(px + 3, py + 2, S - 6, S - 7, S * 0.14); ctx.fill();
+    ctx.fillStyle = shade(CONCRETE, 0.15); rr(px + S * 0.2, py + S * 0.17, S * 0.6, S * 0.5, S * 0.08); ctx.fill();
+  }
+}
+function arrowAt(b) {
+  let mx = 0, my = 0;
+  for (let c = 0; c < b.cx.length; c++) { mx += b.cx[c] + 0.5; my += b.cy[c] + 0.5; }
+  mx /= b.cx.length; my /= b.cx.length;
+  const on = b.cx.some((x, c) => mx - x >= -0.01 && mx - x <= 1.01 && my - b.cy[c] >= -0.01 && my - b.cy[c] <= 1.01);
+  if (on) return { x: mx, y: my };
+  let best = Infinity, at = { x: mx, y: my };
+  b.cx.forEach((x, c) => { const d = (x + 0.5 - mx) ** 2 + (b.cy[c] + 0.5 - my) ** 2; if (d < best) { best = d; at = { x: x + 0.5, y: b.cy[c] + 0.5 }; } });
+  return at;
+}
+function twoWay(cx, cy, L, vertical, top) {
+  const h = L * 0.47, hw = L * 0.47, sw = L * 0.19;
+  const pts = [[L, 0], [L - h, hw], [L - h, sw], [-L + h, sw], [-L + h, hw], [-L, 0], [-L + h, -hw], [-L + h, -sw], [L - h, -sw], [L - h, -hw]];
+  ctx.beginPath();
+  pts.forEach(([a, b], i) => { const px = cx + (vertical ? b : a), py = cy + (vertical ? a : b); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+  ctx.closePath();
+  ctx.strokeStyle = shade(top, -0.28); ctx.lineWidth = Math.max(2, L * 0.16); ctx.lineJoin = "round"; ctx.stroke();
+  ctx.fillStyle = shade(top, 0.38); ctx.fill();
+}
+function doorRect(dr) {
+  const line = lineOf(lv, dr), deep = S * 0.55, a = dr.pos * S + 2, len = dr.len * S - 4;
+  if (dr.side === 0) return { x: OX + a, y: OY + line * S - deep, w: len, h: deep, ox: 0, oy: -1 };
+  if (dr.side === 2) return { x: OX + a, y: OY + line * S, w: len, h: deep, ox: 0, oy: 1 };
+  if (dr.side === 3) return { x: OX + line * S - deep, y: OY + a, w: deep, h: len, ox: -1, oy: 0 };
+  return { x: OX + line * S, y: OY + a, w: deep, h: len, ox: 1, oy: 0 };
+}
+function drawDoor(dr, k, pressed, st) {
+  // a resizing or jumping gate: a dashed outline of the place it takes after the next move, the gate where it is now
+  if (shifts(dr)) {
+    const here = st ? doorAt(dr, st.step) : dr, next = doorAt(dr, st ? st.step + 1 : 1), q = doorRect(next);
+    if (here.len < dr.len && !jumps(dr)) { const w = doorRect(dr); ctx.fillStyle = shade(PAINT[dr.color], -0.55); ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 4); ctx.fill(); }
+    if (jumps(dr)) { ctx.fillStyle = shade(PAINT[dr.color], -0.55); ctx.beginPath(); ctx.roundRect(q.x, q.y, q.w, q.h, 4); ctx.fill(); }
+    if (here !== dr) { const alt = { ...here }; drawDoor(alt, -1, pressed, null); }
+    else drawDoor({ ...dr, small: 0, jump: null }, -1, pressed, null);
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(q.x + 2, q.y + 2, q.w - 4, q.h - 4, 4); ctx.stroke(); ctx.setLineDash([]);
+    if (mode === "edit" && sel && sel.type === "door" && sel.k === k) {
+      const r0 = doorRect(dr);
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(r0.x - 3, r0.y - 3, r0.w + 6, r0.h + 6, 6); ctx.stroke(); ctx.setLineDash([]);
+    }
+    return;
+  }
+  const r = doorRect(dr), col = PAINT[st && k >= 0 ? doorColor(lv, st, k) : dr.color];
+  const rad = [0, 0, 0, 0], R = S * 0.22;
+  // round the two outer corners
+  if (dr.side === 0) { rad[0] = R; rad[1] = R; } else if (dr.side === 2) { rad[2] = R; rad[3] = R; }
+  else if (dr.side === 3) { rad[0] = R; rad[3] = R; } else { rad[1] = R; rad[2] = R; }
+  const off = pressed ? 2 : 0;
+  ctx.fillStyle = shade(col, -0.35); ctx.beginPath(); ctx.roundRect(r.x, r.y + 4, r.w, r.h, rad); ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(r.x, r.y + off, r.w, r.h, rad); ctx.fill();
+  // a light band on the crate side: the high end of the slope
+  const g = ctx.createLinearGradient(r.x + r.w / 2 - r.ox * r.w / 2, r.y + r.h / 2 - r.oy * r.h / 2, r.x + r.w / 2 + r.ox * r.w / 2, r.y + r.h / 2 + r.oy * r.h / 2);
+  g.addColorStop(0, "rgba(255,255,255,0.28)"); g.addColorStop(1, "rgba(0,0,0,0.12)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(r.x, r.y + off, r.w, r.h, rad); ctx.fill();
+  // the arrow
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2 + off, s = S * 0.2;
+  const ax = r.ox, ay = r.oy, px = -ay, py = ax;
+  const pts = [[cx + ax * s, cy + ay * s], [cx - ax * s * 0.8 + px * s * 1.15, cy - ay * s * 0.8 + py * s * 1.15], [cx - ax * s * 0.8 - px * s * 1.15, cy - ay * s * 0.8 - py * s * 1.15]];
+  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+  ctx.lineJoin = "round"; ctx.lineWidth = S * 0.08; ctx.strokeStyle = shade(col, -0.28); ctx.stroke();
+  ctx.fillStyle = shade(col, 0.38); ctx.fill();
+  // a star gate: a gold star on a navy badge over the arrow
+  if (dr.star) {
+    ctx.fillStyle = "#1c2a55"; ctx.beginPath(); ctx.arc(cx, cy, S * 0.22, 0, Math.PI * 2); ctx.fill();
+    star(cx, cy, S * 0.2, "#ffc22e");
+  }
+  // a colour gate: a pip per colour beyond its outer end, the one it has now bigger
+  if (cycles(dr)) {
+    const n = dr.cycle.length, now = st ? st.step % n : 0, ex = r.x + r.w / 2 + r.ox * (r.w / 2 + S * 0.18), ey = r.y + r.h / 2 + r.oy * (r.h / 2 + S * 0.18);
+    for (let p = 0; p < n; p++) {
+      const t = (p - (n - 1) / 2) * S * 0.28;
+      ctx.fillStyle = PAINT[dr.cycle[p]]; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(ex - r.oy * t, ey + r.ox * t, S * (p === now ? 0.11 : 0.07), 0, Math.PI * 2); ctx.fill(); if (p === now) ctx.stroke();
+    }
+  }
+  // a frozen gate: ice over it with its counter
+  const ice = st && k >= 0 ? gateLeft(lv, st, k) : dr.frozen || 0;
+  if (ice > 0) {
+    ctx.fillStyle = "rgba(205,232,250,0.88)"; ctx.beginPath(); ctx.roundRect(r.x - 2, r.y - 2 + off, r.w + 4, r.h + 4, rad); ctx.fill();
+    ctx.fillStyle = "#1a3f73"; ctx.font = `bold ${Math.round(S * 0.42)}px "Segoe UI", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(ice), r.x + r.w / 2, r.y + r.h / 2 + off + 1);
+  }
+  if (mode === "edit" && sel && sel.type === "door" && sel.k === k) {
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6, 6); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+const RAINBOW = ["#F21A33", "#FF7800", "#F7C405", "#0DCC33", "#13C2DD", "#0A52F5", "#9B10FF"];
+function drawBlock(b, x, y, opts) {
+  const cells = new Set(b.cx.map((c, i) => c + "," + b.cy[i]));
+  const has = (cx, cy) => cells.has(cx + "," + cy);
+  const frozen = opts.frozen > 0, hid = !frozen && opts.hidden, layered = opts.layered && !hid;
+  const shut = !frozen && opts.curtain === 2, grey = hid || shut;
+  let outer = frozen ? ICE : grey ? HIDDEN : isWood(b) ? shade(TIMBER, -0.3) : PAINT[layered ? b.layer : b.color];
+  let top = frozen ? shade(ICE, -0.08) : grey ? shade(HIDDEN, -0.12) : layered ? PAINT[b.color] : isWood(b) ? TIMBER : shade(PAINT[b.color], -0.16);
+  if (opts.locked && !frozen) { outer = shade(outer, -0.28); top = shade(top, -0.28); }
+  if (b.rainbow && !frozen && !grey) {
+    const px = x * S + OX, py = y * S + OY, gr = ctx.createLinearGradient(px, py, px + bW(b) * S, py + bH(b) * S);
+    RAINBOW.forEach((c, k) => gr.addColorStop(k / (RAINBOW.length - 1), c));
+    outer = "#8a6ad8"; top = gr;
+  }
+  const alpha = opts.alpha ?? 1;
+  ctx.globalAlpha = alpha;
+  const g = S * 0.05, R = S * 0.2;
+  const pass = (fill, dy, inset, rad) => {
+    ctx.fillStyle = fill;
+    for (let c = 0; c < b.cx.length; c++) {
+      const cx = b.cx[c], cy = b.cy[c];
+      const L = has(cx - 1, cy), Rt = has(cx + 1, cy), U = has(cx, cy - 1), D = has(cx, cy + 1);
+      const x0 = (x + cx) * S + OX + (L ? -0.5 : g + inset), y0 = (y + cy) * S + OY + (U ? -0.5 : g + inset) + dy;
+      const x1 = (x + cx + 1) * S + OX - (Rt ? -0.5 : g + inset), y1 = (y + cy + 1) * S + OY - (D ? -0.5 : g + inset) + dy;
+      const rad2 = [U || L ? 0 : rad, U || Rt ? 0 : rad, D || Rt ? 0 : rad, D || L ? 0 : rad];
+      ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, rad2); ctx.fill();
+    }
+  };
+  pass(shade(outer, -0.38), S * 0.08, 0, R);        // the side seen below
+  pass(outer, 0, 0, R);                              // the body
+  pass(top, 0, S * 0.15, R * 0.6);                   // the panel (the inner colour on a layered block)
+  if (isWood(b)) for (let c = 0; c < b.cx.length; c++) {
+    // planks: grooves along the block's longer side
+    const px = (x + b.cx[c]) * S + OX, py = (y + b.cy[c]) * S + OY, wide = bW(b) >= bH(b);
+    ctx.strokeStyle = shade(TIMBER, -0.35); ctx.lineWidth = Math.max(1, S * 0.03);
+    for (const u of [0.34, 0.5, 0.66]) {
+      ctx.beginPath();
+      if (wide) { ctx.moveTo(px + S * 0.16, py + S * u); ctx.lineTo(px + S * 0.84, py + S * u); } else { ctx.moveTo(px + S * u, py + S * 0.16); ctx.lineTo(px + S * u, py + S * 0.84); }
+      ctx.stroke();
+    }
+  }
+  if (!frozen && !hid && !b.axis && !isWood(b)) for (let c = 0; c < b.cx.length; c++) star((x + b.cx[c] + 0.5) * S + OX, (y + b.cy[c] + 0.5) * S + OY, S * 0.2, b.rainbow ? "#ffffff" : shade(top, 0.3));
+  if (b.axis) { const a = arrowAt(b); twoWay((x + a.x) * S + OX, (y + a.y) * S + OY, S * 0.4, b.axis === 2, frozen ? shade(ICE, -0.08) : top); }
+  const m = Math.floor(b.cx.length / 2), mx = (x + b.cx[m] + 0.5) * S + OX, my = (y + b.cy[m] + 0.5) * S + OY;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (frozen) {
+    ctx.fillStyle = "#1a3f73"; ctx.font = `bold ${Math.round(S * 0.55)}px "Segoe UI", sans-serif`;
+    ctx.fillText(String(opts.frozen), mx, my + 1);
+  } else if (hid) {
+    ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.round(S * 0.6)}px "Segoe UI", sans-serif`;
+    ctx.fillText("?", mx, my + 1);
+  }
+  // a bomb: a black ball with its moves left (red when 3 or fewer)
+  if (opts.bomb !== undefined && opts.bomb !== Infinity && b.bomb > 0) {
+    ctx.fillStyle = opts.bomb <= 3 ? "#c8102e" : "#1b1b22"; ctx.beginPath(); ctx.arc(mx, my, S * 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#e8a33d"; ctx.lineWidth = S * 0.05; ctx.beginPath(); ctx.moveTo(mx + S * 0.18, my - S * 0.22); ctx.quadraticCurveTo(mx + S * 0.3, my - S * 0.42, mx + S * 0.38, my - S * 0.36); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.round(S * 0.34)}px "Segoe UI", sans-serif`;
+    ctx.fillText(String(Math.max(0, opts.bomb)), mx, my + 1);
+  }
+  // a curtain: folds under a gold rail at the top of every column of cells; open it is drawn up
+  if (b.curtain > 0) for (let c = 0; c < b.cx.length; c++) {
+    if (has(b.cx[c], b.cy[c] - 1)) continue;
+    let len = 1; while (has(b.cx[c], b.cy[c] + len)) len++;
+    const px = (x + b.cx[c] + 0.1) * S + OX, py = (y + b.cy[c] + 0.1) * S + OY, w = S * 0.8, h = shut ? (len - 0.2) * S : S * 0.2;
+    for (let f = 0; f < 6; f++) { ctx.fillStyle = f % 2 ? "#6b0523" : "#990a33"; ctx.fillRect(px + w * f / 6, py, w / 6 + 0.5, h); }
+    ctx.fillStyle = "#ffc22e"; ctx.fillRect(px, py - S * 0.03, w, S * 0.07); ctx.fillRect(px, py + h - S * 0.04, w, S * 0.04);
+  }
+  if (b.star) {
+    const q = b.cx.length - 1, bx = (x + b.cx[q] + 0.5) * S + OX, by = (y + b.cy[q] + 0.5) * S + OY;
+    ctx.fillStyle = "#1c2a55"; ctx.beginPath(); ctx.arc(bx, by, S * 0.28, 0, Math.PI * 2); ctx.fill();
+    star(bx, by, S * 0.24, "#ffc22e");
+  }
+  // a key or a padlock on a navy badge in the first cell's corner (gold, steel, copper for pairs 1, 2, 3)
+  const badge = (glyph, k) => {
+    const bx = (x + b.cx[0] + 0.3) * S + OX, by = (y + b.cy[0] + 0.3) * S + OY;
+    ctx.fillStyle = "#1c2a55"; ctx.beginPath(); ctx.arc(bx, by, S * 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = KEYGOLD[(k - 1) % 3]; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = `${Math.round(S * 0.24)}px "Segoe UI Emoji", sans-serif`; ctx.fillStyle = "#fff"; ctx.fillText(glyph, bx, by + 1);
+  };
+  if (b.key > 0) badge("🔑", b.key);
+  if (b.locked > 0 && opts.locked !== false) badge("🔒", b.locked);
+  if (b.scissors) badge("✂️", 1);
+  // ropes: bands across the block, one for every scissors block still to leave
+  const ropes = Math.min(3, opts.ropes || 0), W = Math.max(...b.cx) + 1, H = Math.max(...b.cy) + 1;
+  for (let k = 0; k < ropes; k++) {
+    const u = (k + 0.5) / ropes * (W >= H ? W : H), at = Math.min(Math.floor(u), (W >= H ? W : H) - 1);
+    const line = b.cx.map((c, q) => W >= H ? [c, b.cy[q]] : [b.cy[q], c]).filter(q => q[0] === at).map(q => q[1]);
+    const a = Math.min(...line), z = Math.max(...line) + 1;
+    const p0 = W >= H ? [x + u, y + a] : [x + a, y + u], p1 = W >= H ? [x + u, y + z] : [x + z, y + u];
+    for (const [c, w] of [["#8a6427", 0.15], ["#edbf70", 0.1]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = S * w; ctx.beginPath();
+      ctx.moveTo(p0[0] * S + OX, p0[1] * S + OY); ctx.lineTo(p1[0] * S + OX, p1[1] * S + OY); ctx.stroke();
+    }
+  }
+  if (opts.selected) {
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+    for (let c = 0; c < b.cx.length; c++) {
+      const cx = b.cx[c], cy = b.cy[c], px = (x + cx) * S + OX, py = (y + cy) * S + OY;
+      ctx.beginPath();
+      if (!has(cx, cy - 1)) { ctx.moveTo(px, py); ctx.lineTo(px + S, py); }
+      if (!has(cx + 1, cy)) { ctx.moveTo(px + S, py); ctx.lineTo(px + S, py + S); }
+      if (!has(cx, cy + 1)) { ctx.moveTo(px, py + S); ctx.lineTo(px + S, py + S); }
+      if (!has(cx - 1, cy)) { ctx.moveTo(px, py); ctx.lineTo(px, py + S); }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  if (opts.bad) { ctx.fillStyle = "rgba(255,40,40,0.35)"; for (let c = 0; c < b.cx.length; c++) ctx.fillRect((x + b.cx[c]) * S + OX, (y + b.cy[c]) * S + OY, S, S); }
+  ctx.globalAlpha = 1;
+}
+function chuteRect(c) {
+  const line = lineOf(lv, c), out = 1.25, L = c.len;
+  const r = c.side === 0 ? [c.pos, line - out, L, out] : c.side === 2 ? [c.pos, line, L, out] : c.side === 3 ? [line - out, c.pos, out, L] : [line, c.pos, out, L];
+  return { x: r[0] * S + OX, y: r[1] * S + OY, w: r[2] * S, h: r[3] * S };
+}
+function drawChute(c, k, s) {
+  const r = chuteRect(c), wait = s ? c.queue.filter(b => s.pos[b] === WAITING) : c.queue, b = wait.length ? lv.blocks[wait[0]] : null;
+  ctx.fillStyle = "#ffc22e"; rr(r.x - 2, r.y - 2, r.w + 4, r.h + 4, S * 0.18); ctx.fill();
+  ctx.fillStyle = "#1b2238"; rr(r.x + 2, r.y + 2, r.w - 4, r.h - 4, S * 0.14); ctx.fill();
+  // the arrow on the crate's side
+  const mx = r.x + r.w / 2, my = r.y + r.h / 2, d = c.side, ix = -DX[d], iy = -DY[d], half = (d % 2 ? r.w : r.h) / 2 - S * 0.2;
+  const ax = mx + ix * half, ay = my + iy * half, q = S * 0.12;
+  ctx.fillStyle = b ? "#fff" : "#5a6480"; ctx.beginPath(); ctx.moveTo(ax + ix * q, ay + iy * q); ctx.lineTo(ax - ix * q + iy * q * 1.6, ay - iy * q + ix * q * 1.6); ctx.lineTo(ax - ix * q - iy * q * 1.6, ay - iy * q - ix * q * 1.6); ctx.fill();
+  if (b) {
+    const f = Math.min(S * 0.36, S * 0.8 / Math.max(bW(b), bH(b))), ox = mx - ix * S * 0.16 - bW(b) * f / 2, oy = my - iy * S * 0.16 - bH(b) * f / 2;
+    b.cx.forEach((x, q2) => { ctx.fillStyle = isWood(b) ? "#7a4c24" : PAINT[b.layer >= 0 ? b.layer : b.color]; ctx.fillRect(ox + x * f, oy + b.cy[q2] * f, f + 0.5, f + 0.5); });
+    const bx = r.x + r.w - S * 0.14, by = r.y + r.h - S * 0.14;
+    ctx.fillStyle = "#e81f2e"; ctx.beginPath(); ctx.arc(bx, by, S * 0.22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.round(S * 0.28)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(wait.length), bx, by + 1);
+  }
+  if (mode === "edit" && sel && sel.type === "chute" && sel.k === k) { ctx.setLineDash([5, 4]); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; rr(r.x - 5, r.y - 5, r.w + 10, r.h + 10, S * 0.2); ctx.stroke(); ctx.setLineDash([]); }
+}
+function drawLift(l, k, s) {
+  const X = l.x * S + OX, Y = l.y * S + OY, left = s ? layersLeft(l, s) : l.sizes.length;
+  ctx.fillStyle = "#1a3866"; ctx.fillRect(X, Y, l.w * S, l.h * S);
+  const next = s ? nextLayer(l, s) : view ? [] : (layersOf(l)[0] || []);
+  ctx.globalAlpha = 0.5;
+  for (const b of next) { const p = lv.start[b], d = lv.blocks[b]; ctx.fillStyle = PAINT[d.layer >= 0 ? d.layer : d.color]; d.cx.forEach((c, q) => ctx.fillRect((p % lv.w + c) * S + OX + 3, (Math.floor(p / lv.w) + d.cy[q]) * S + OY + 3, S - 6, S - 6)); }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = left ? "#ffc22e" : "#6a7690"; ctx.lineWidth = 3; ctx.strokeRect(X + 1, Y + 1, l.w * S - 2, l.h * S - 2);
+  if (mode === "edit" && sel && sel.type === "lift" && sel.k === k) { ctx.setLineDash([5, 4]); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(X - 4, Y - 4, l.w * S + 8, l.h * S + 8); ctx.setLineDash([]); }
+}
+function liftBadge(l, k, s) {
+  const left = s ? layersLeft(l, s) : l.sizes.length;
+  if (!left) return;
+  const x = l.x * S + OX, y = l.y * S + OY;
+  ctx.fillStyle = "#ffc22e"; ctx.beginPath(); ctx.arc(x, y, S * 0.27, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#1b2238"; ctx.beginPath(); ctx.arc(x, y, S * 0.22, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.round(S * 0.22)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("▲" + left, x, y + 1);
+}
+function draw() {
+  const r = cv.getBoundingClientRect();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, r.width, r.height);
+  drawCrate();
+  lv.doors.forEach((dr, k) => drawDoor(dr, k, k === pressedDoor && pressT > 0, play.s));
+  lv.lifts.forEach((l, k) => drawLift(l, k, play.s));
+  lv.chutes.forEach((c, k) => drawChute(c, k, play.s));
+  lv.blocks.forEach((b, i) => {
+    if (play.s.pos[i] < 0) return;
+    const at = play.show[i];
+    drawBlock(b, at.x, at.y, { frozen: frozenLeft(lv, play.s, i), layered: hasLayer(lv, play.s, i), hidden: isHidden(lv, play.s, i), bomb: bombLeft(lv, i, play.s.step), locked: locked(lv, play.s, i), ropes: ropesLeft(lv, play.s, i), curtain: curtainShut(lv, play.s, i) ? 2 : lv.blocks[i].curtain ? 1 : 0, selected: play.hint && play.hint.b === i, lift: drag && drag.i === i });
+  });
+  lv.lifts.forEach((l, k) => liftBadge(l, k, play.s));
+  for (const L of play.leaving) drawBlock(lv.blocks[L.i], L.x, L.y, { frozen: 0, layered: L.layered, alpha: Math.max(0, 1 - L.t * 1.6) });
+  if (play.hint && play.hint.p !== play.s.pos[play.hint.b] && play.s.pos[play.hint.b] >= 0)
+    drawBlock(lv.blocks[play.hint.b], play.hint.p % lv.w, Math.floor(play.hint.p / lv.w), { frozen: 0, layered: hasLayer(lv, play.s, play.hint.b), alpha: 0.35 });
+  for (const p of fx) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+
+// ------------------------------------------------------------------------ touch and mouse
+cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); const c = toCell(e); down(c.fx, c.fy); });
+cv.addEventListener("pointermove", e => { if (drag) { const c = toCell(e); move(c.fx, c.fy); } });
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+function down(fx_, fy_) {
+  if (!play || play.over || hinting) return;
+  const g = grid(lv, play.s.pos), x = Math.floor(fx_), y = Math.floor(fy_);
+  if (x < 0 || y < 0 || x >= lv.w || y >= lv.h) return;
+  const i = g[x + y * lv.w];
+  if (i < 0) return;
+  if (frozenLeft(lv, play.s, i) > 0) return toast("Frozen: " + frozenLeft(lv, play.s, i) + " more to go");
+  if (locked(lv, play.s, i)) return toast("Locked: send out the block with its key first");
+  if (ropesLeft(lv, play.s, i) > 0) return toast("Tied: send out " + ropesLeft(lv, play.s, i) + " more scissors");
+  const p = play.s.pos[i];
+  play.hint = null;
+  drag = { i, from: p, at: p, ox: fx_ - p % lv.w, oy: fy_ - Math.floor(p / lv.w), reach: reach(lv, g, i, p), g, exitDir: -1 };
+}
+function move(fx_, fy_) {
+  const tx = fx_ - drag.ox, ty = fy_ - drag.oy;
+  let best = drag.at, bd = Infinity;
+  for (const p of drag.reach) { const dx = p % lv.w - tx, dy = Math.floor(p / lv.w) - ty, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = p; } }
+  drag.at = best;
+  const bx = best % lv.w, by = Math.floor(best / lv.w);
+  play.target[drag.i] = { x: bx, y: by };
+  drag.exitDir = -1;
+  const over = [by - ty, tx - bx, ty - by, bx - tx];
+  for (let d = 0; d < 4; d++) if (over[d] > 0.35 && exitDoor(lv, play.s, gridWith(drag.i, best), drag.i, bx, by, d) >= 0) { drag.exitDir = d; play.target[drag.i] = { x: bx + DX[d] * 0.3, y: by + DY[d] * 0.3 }; }
+}
+function gridWith(i, p) { const pos = play.s.pos.slice(); pos[i] = p; return grid(lv, pos); }
+function up() {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.exitDir < 0 && d.at !== d.from) {
+    // the game's doors pull in a block let go right against a gate it may use
+    const bx = d.at % lv.w, by = Math.floor(d.at / lv.w), g = gridWith(d.i, d.at);
+    for (let k = 0; k < 4; k++) if (exitDoor(lv, play.s, g, d.i, bx, by, k) >= 0) { d.exitDir = k; break; }
+  }
+  if (d.exitDir >= 0) { applyExit(d.i, d.at, d.exitDir); return; }
+  if (d.at !== d.from) { doDrop(lv, play.s, d.i, d.at); play.moves++; play.started = true; }
+  syncShow(false); afterMove();
+}
+function applyExit(i, at, dir) {
+  const pos = play.s.pos.slice(); pos[i] = at;
+  const doorK = exitDoor(lv, play.s, grid(lv, pos), i, at % lv.w, Math.floor(at / lv.w), dir), color = colorNow(lv, play.s, i);
+  const r = doExit(lv, play.s, i, at % lv.w, Math.floor(at / lv.w), dir);
+  if (r === "none") { syncShow(false); return; }
+  play.moves++; play.started = true;
+  burst(i, at, dir, color, doorK);
+  if (r === "left") play.leaving.push({ i, x: at % lv.w, y: Math.floor(at / lv.w), dx: DX[dir], dy: DY[dir], t: 0, layered: false });
+  sound(r === "left" ? 1 : 0.7);
+  syncShow(false); afterMove();
+}
+let pressedDoor = -1, pressT = 0;
+function burst(i, at, dir, color, doorK) {
+  const b = lv.blocks[i], x = at % lv.w, y = Math.floor(at / lv.w);
+  let px = (x + bW(b) / 2) * S + OX, py = (y + bH(b) / 2) * S + OY;
+  if (doorK >= 0) { const r = doorRect(doorNow(lv, { step: play.s.step - 1 }, doorK)); px = r.x + r.w / 2; py = r.y + r.h / 2; pressedDoor = doorK; pressT = 0.25; }
+  for (let k = 0; k < 34; k++) {
+    const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 200;
+    fx.push({ x: px + (Math.random() - 0.5) * S * 0.6, y: py + (Math.random() - 0.5) * S * 0.6, vx: Math.cos(a) * sp + DX[dir] * 120, vy: Math.sin(a) * sp + DY[dir] * 120 - 80, r: S * (0.06 + Math.random() * 0.1), c: Math.random() < 0.4 ? shade(PAINT[color], 0.2) : PAINT[color], life: 0.7, max: 0.7 });
+  }
+}
+function afterMove() {
+  if (exploded(lv, play.s, play.s.step) && !cleared(lv, play.s)) { play.over = "bomb"; setTimeout(() => lost("💥 Boom!", "A bomb ran out of moves."), 500); return; }
+  if (cleared(lv, play.s)) { play.over = "won"; setTimeout(won, 700); }
+}
+
+// a soft click from the browser's own synthesiser (no sound files)
+let audio = null;
+function sound(k) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(520 * k, t); o.frequency.exponentialRampToValueAtTime(880 * k, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.3);
+  } catch (e) { }
+}
+
+// ------------------------------------------------------------------------ popups
+function popup(html, actions) {
+  $("card").innerHTML = html; $("veil").classList.remove("hide");
+  for (const id in actions) { const el = $(id); if (el) el.onclick = actions[id]; }
+}
+function closePopup() { $("veil").classList.add("hide"); }
+const storeLink = `<div class="store"><a href="${STORE}"><img src="img/google_play_badge.png" width="646" height="250" alt="Get it on Google Play"></a></div>`;
+function won() {
+  const stars = play.timeLeft >= lv.seconds * 0.5 ? 3 : play.timeLeft >= lv.seconds * 0.25 ? 2 : 1;
+  if ((save.stars[lv.n] || 0) < stars) { save.stars[lv.n] = stars; keep(); }
+  const last = SINGLE || lv.n >= LEVELS.length, used = Math.round(lv.seconds - play.timeLeft);
+  sound(1.5); setTimeout(() => sound(2), 140);
+  popup(`<h2 class="lil">${last ? "You did it!" : "Level " + lv.n + " cleared!"}</h2>
+    <div class="stars lil">${"★".repeat(stars)}<span class="off">${"★".repeat(3 - stars)}</span></div>
+    <p>${play.moves} moves · ${Math.floor(used / 60)}:${String(used % 60).padStart(2, "0")}</p>
+    ${last ? `<p>Liked it? <b>1,000 levels</b>, boosters and daily rewards wait in the free app.</p>${storeLink}<div class="row">${SINGLE ? "" : `<button id="lv">Levels</button>`}<button class="orange" id="again">Play again</button></div>`
+           : `<div class="row"><button id="lv">Levels</button><button class="green" id="next">Next</button></div>${lv.n % 5 === 0 ? `<p style="margin-top:14px">Like it? Get all 1,000 levels free:</p>${storeLink}` : ""}`}`,
+    { lv: showLevels, next: () => startLevel(lv.n + 1), again: () => startLevel(lv.n) });
+}
+function lost(title, why) {
+  popup(`<h2 class="lil">${title}</h2><p>${why}</p><div class="row">${SINGLE ? "" : `<button id="lv">Levels</button>`}<button class="orange" id="again">Try again</button></div>${SINGLE ? storeLink : ""}`,
+    { lv: showLevels, again: () => startLevel(lv.n) });
+}
+
+// ------------------------------------------------------------------------ hint: the game's solver, in a worker so the page keeps moving
+const workerUrl = URL.createObjectURL(new Blob([$("core").textContent + `
+onmessage = e => postMessage(solve(e.data.lv, e.data.state, e.data.budget));`], { type: "text/javascript" }));
+$("bHint").onclick = () => {
+  if (!play || play.over || hinting) return;
+  hinting = true; $("bHint").disabled = true; toast("Thinking…", 8000);
+  const done = r => {
+    hinting = false; $("bHint").disabled = false;
+    if (!r.moves || !r.moves.length) return toast(r.ranOut ? "No hint found in time" : "No way out from here. Try Restart.");
+    play.hint = r.moves[0];
+    toast(r.moves[0].d >= 0 ? "Slide the marked block out through its gate" : "Slide the marked block to the faded place");
+  };
+  try { const w = new Worker(workerUrl); w.onmessage = e => { w.terminate(); done(e.data); }; w.onerror = () => { w.terminate(); done(solve(lv, play.s, 150000)); }; w.postMessage({ lv, state: play.s, budget: 300000 }); }
+  catch (e) { done(solve(lv, play.s, 150000)); }
+};
+
+// ------------------------------------------------------------------------ loop
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (play && !$("game").classList.contains("hide")) {
+    const k = 1 - Math.exp(-dt * 22);
+    lv.blocks.forEach((b, i) => { const s = play.show[i], t = play.target[i]; if (!s || !t) return; s.x += (t.x - s.x) * k; s.y += (t.y - s.y) * k; });
+    for (const L of play.leaving) { L.t += dt / 0.45; L.x += L.dx * dt * 5; L.y += L.dy * dt * 5; }
+    play.leaving = play.leaving.filter(L => L.t < 1);
+    if (play.started && !play.over && $("veil").classList.contains("hide")) {
+      play.timeLeft -= dt;
+      if (play.timeLeft <= 0) { play.timeLeft = 0; play.over = "time"; drag = null; lost("Time's Up!", "The clock ran out. Plan your moves and try again."); }
+    }
+    const t = Math.ceil(play.timeLeft), h = hardName(lv);
+    if (t !== play.tick || play.movesShown !== play.moves) {
+      play.tick = t; play.movesShown = play.moves;
+      $("hud").innerHTML = `<span class="pill">Level ${lv.n}</span>${h ? `<span class="pill ${h === "Hard" ? "hard" : "super"}">${h}</span>` : ""}<span class="pill">Moves ${play.moves}</span><span class="pill${play.started && t <= 10 ? " hurry" : ""}">⏱ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}</span>`;
+    }
+    for (const p of fx) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.vx *= 0.97; }
+    for (let q = fx.length - 1; q >= 0; q--) if (fx[q].life <= 0) fx.splice(q, 1);
+    if (pressT > 0) pressT -= dt;
+    draw();
+  }
+  requestAnimationFrame(frame);
+}
+if (SINGLE) { $("bLevels").classList.add("hide"); startLevel(LEVELS[0].n); } else showLevels();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
